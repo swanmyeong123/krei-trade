@@ -3,6 +3,7 @@ import pandas as pd
 import requests
 import time
 import datetime
+import math
 from io import BytesIO
 from hs_code_data import HS2_CODES, HS4_CODES, HS6_CODES
 
@@ -543,9 +544,106 @@ API_URL = "https://comtradeapi.un.org/data/v1/get/C/A/HS"
 current_year = datetime.datetime.now().year
 YEAR_OPTIONS = [str(y) for y in range(current_year, 1999, -1)]
 
-def get_comtrade_data(api_key, hs_code, single_year, reporter_code, partner_code, flow_code):
+# 계층 컬럼 후보 이름 (순서대로 탐색)
+_HIERARCHY_LEVELS  = ['대분류', '중분류', '소분류', '품목명']
+_CODE_COL_HINTS    = ['코드', '품목번호', 'hs_code', 'HS코드', 'hs코드', 'code', 'CODE']
+
+def parse_hs_file(uploaded_file):
+    """
+    CSV/TXT 파일에서 HS 코드와 계층 정보를 파싱.
+
+    - CSV: '대분류/중분류/소분류/코드/품목명' 구조를 자동 감지
+    - HS 7자리 이상 → 앞 6자리를 HS6 키로 사용 (UN Comtrade API 최대 6자리)
+    - HS 6자리 이하 → 그대로 사용
+
+    Returns:
+        hs6_codes   : list of unique HS6 strings (API 호출용)
+        hierarchy_map: dict {hs6: {대분류, 중분류, 소분류, 품목명}}
+        info        : dict {original_count, hs6_count, detected_columns, has_hierarchy}
+    """
+    hierarchy_map = {}   # {hs6_str: {레벨: 값, ...}}
+    original_count = 0
+
+    if uploaded_file.name.lower().endswith(".csv"):
+        df_input = pd.read_csv(uploaded_file, dtype=str).fillna("")
+
+        # 코드 컬럼 자동 감지
+        code_col = None
+        for hint in _CODE_COL_HINTS:
+            if hint in df_input.columns:
+                code_col = hint
+                break
+        if code_col is None:
+            # 숫자로만 구성된 컬럼 탐색
+            for col in df_input.columns:
+                sample = df_input[col].dropna().head(10)
+                if len(sample) > 0 and all(
+                    str(v).strip().replace('-', '').isdigit()
+                    for v in sample if str(v).strip()
+                ):
+                    code_col = col
+                    break
+        if code_col is None:
+            code_col = df_input.columns[0]  # fallback: 첫 번째 열
+
+        # 계층 컬럼 감지
+        detected_cols = [lv for lv in _HIERARCHY_LEVELS if lv in df_input.columns]
+
+        for _, row in df_input.iterrows():
+            raw = str(row[code_col]).strip()
+            digits = raw.replace('-', '').replace(' ', '')
+            if not digits or not digits.isdigit():
+                continue
+            original_count += 1
+
+            # HS6 키 추출
+            if len(digits) >= 7:
+                # HS8/HS10 → 앞 6자리
+                hs6 = digits[:6]
+            elif len(digits) >= 1:
+                # HS2~HS6: 6자리로 정규화(앞에 0 채움)
+                hs6 = digits.zfill(6) if len(digits) >= 4 else digits
+            else:
+                continue
+
+            if hs6 not in hierarchy_map:
+                hierarchy_map[hs6] = {lv: '' for lv in _HIERARCHY_LEVELS}
+
+            # 계층 값 저장 (최초 발견값 사용)
+            for lv in detected_cols:
+                if not hierarchy_map[hs6][lv]:
+                    hierarchy_map[hs6][lv] = str(row[lv]).strip()
+
+    else:  # TXT: 줄 단위 코드 목록
+        text = uploaded_file.getvalue().decode("utf-8")
+        detected_cols = []
+        for line in text.splitlines():
+            digits = line.strip().replace('-', '').replace(' ', '')
+            if not digits or not digits.isdigit():
+                continue
+            original_count += 1
+            hs6 = digits[:6] if len(digits) >= 7 else (digits.zfill(6) if len(digits) >= 4 else digits)
+            if hs6 not in hierarchy_map:
+                hierarchy_map[hs6] = {lv: '' for lv in _HIERARCHY_LEVELS}
+
+    hs6_codes = list(hierarchy_map.keys())
+    has_hierarchy = bool(detected_cols) and any(
+        hierarchy_map[k][lv] for k in hierarchy_map for lv in detected_cols
+    )
+
+    info = {
+        'original_count':   original_count,
+        'hs6_count':        len(hs6_codes),
+        'detected_columns': detected_cols,
+        'has_hierarchy':    has_hierarchy,
+    }
+    return hs6_codes, hierarchy_map, info
+
+
+def get_comtrade_data(api_key, hs_code_list, single_year, reporter_code, partner_code, flow_code):
+    """hs_code_list: 문자열 리스트. 여러 HS 코드를 쉼표로 묶어 단일 API 호출로 처리."""
     headers = {"Ocp-Apim-Subscription-Key": api_key}
-    
+
     # 대륙별 통합 또는 상위N 모드: 모든 개별 국가 코드 전달 (partnerCode=0은 World 집계이므로 사용 불가)
     if partner_code in ("ALL_CONTINENTS", "TOP_N_ALL"):
         actual_partner = ",".join(ALL_CONTINENT_CODES)
@@ -554,12 +652,15 @@ def get_comtrade_data(api_key, hs_code, single_year, reporter_code, partner_code
 
     clean_reporter = reporter_code.replace(" ", "")
     clean_partner = actual_partner.replace(" ", "")
-    
+
+    # 복수 HS 코드를 쉼표로 결합하여 단일 요청으로 처리
+    cmd_code_str = ",".join(str(c).strip() for c in hs_code_list)
+
     params = {
-        "reporterCode": clean_reporter, 
+        "reporterCode": clean_reporter,
         "partnerCode": clean_partner,
         "period": single_year,
-        "cmdCode": str(hs_code).strip(),
+        "cmdCode": cmd_code_str,
         "flowCode": flow_code,
         "motCode": "0",
         "freqCode": "A",
@@ -569,24 +670,25 @@ def get_comtrade_data(api_key, hs_code, single_year, reporter_code, partner_code
     try:
         response = requests.get(API_URL, headers=headers, params=params, timeout=60)
         response.raise_for_status()
-        
+
         data = response.json()
         if 'data' in data and len(data['data']) > 0:
             return pd.DataFrame(data['data'])
         else:
             return pd.DataFrame()
-            
+
     except Exception as e:
-        print(f"Error (HS:{hs_code}): {e}")
+        print(f"Error (HS:{cmd_code_str}): {e}")
         return pd.DataFrame()
 
-def preprocess_dataframe(df, original_hs_codes):
+def preprocess_dataframe(df, original_hs_codes, hierarchy_map=None):
     """
     다운로드용 데이터프레임 전처리:
     - 필요한 열만 선택 및 정리
     - 국가명 영문 열 추가 (COUNTRY_NAMES 딕셔너리 활용)
     - cmdCode를 원본 형식 유지 (앞에 0 추가)
     - netWgt, primaryValue 열명에 단위 표시
+    - hierarchy_map 제공 시: 대분류/중분류/소분류/품목명 열 추가
     """
     if df.empty:
         return df
@@ -688,28 +790,45 @@ def preprocess_dataframe(df, original_hs_codes):
         return code_str
     
     result['cmdCode'] = result['cmdCode'].apply(format_cmdcode)
-    
-    # 필요한 열 선택 및 순서 정렬
+
+    # 계층 정보 JOIN (hierarchy_map 제공 시: 대분류/중분류/소분류/품목명 열 추가)
+    hierarchy_levels = []
+    if hierarchy_map:
+        def _get_hier(code, level):
+            c = str(code).strip()
+            # 원본 키, lstrip('0') 키, zfill(6) 키 순으로 탐색
+            for key in [c, c.lstrip('0'), c.zfill(6)]:
+                val = hierarchy_map.get(key, {}).get(level, '')
+                if val:
+                    return val
+            return ''
+        for level in _HIERARCHY_LEVELS:
+            if any(hierarchy_map.get(k, {}).get(level) for k in hierarchy_map):
+                result[level] = result['cmdCode'].apply(lambda c, lv=level: _get_hier(c, lv))
+                hierarchy_levels.append(level)
+
+    # 필요한 열 선택 및 순서 정렬 (계층 컬럼은 cmdCode 바로 다음에 배치)
     columns_to_keep = [
         'period',
         'reporterCode', 'reporterName', 'reporterNameKor', 'reporterContinent', 'reporterContinentKor',
         'partnerCode', 'partnerName', 'partnerNameKor', 'partnerContinent', 'partnerContinentKor',
         'flowCode',
         'cmdCode',
+    ] + hierarchy_levels + [
         'netWgt', 'primaryValue'
     ]
-    
+
     # 존재하는 열만 선택
     available_cols = [col for col in columns_to_keep if col in result.columns]
     result = result[available_cols]
-    
+
     # 열 이름 변경: 단위 표시
     rename_map = {
         'netWgt': 'netWgt (kg)',
         'primaryValue': 'primaryValue (USD)'
     }
     result = result.rename(columns=rename_map)
-    
+
     return result
 
 def remove_duplicates_with_report(df):
@@ -1551,6 +1670,18 @@ with st.sidebar:
 
     st.markdown("<hr style='border-color:#DCE3ED;margin:14px 0;'>", unsafe_allow_html=True)
     st.markdown(
+        "<div style='color:#2C3E50;font-size:14px;font-weight:700;margin-bottom:4px;'>HS 코드 배치 크기</div>",
+        unsafe_allow_html=True
+    )
+    batch_size = st.slider(
+        "한 번의 API 요청에 묶을 HS 코드 수",
+        min_value=1, max_value=20, value=5,
+        help="값이 클수록 API 호출 횟수가 줄어 빠르지만, 응답 데이터(500건 한도)가 넘칠 수 있습니다.\n"
+             "HS 6자리: 1~5 권장 / HS 2~4자리: 5~20 권장"
+    )
+
+    st.markdown("<hr style='border-color:#DCE3ED;margin:14px 0;'>", unsafe_allow_html=True)
+    st.markdown(
         "<div style='color:#2C3E50;font-size:14px;font-weight:700;margin-bottom:8px;'>교역 구분 (Flow)</div>",
         unsafe_allow_html=True
     )
@@ -1764,14 +1895,26 @@ if st.button("데이터 수집 시작", type="primary"):
     elif not partner_code_val:
         st.error("Partner 국가를 선택하거나 빠른 선택 옵션을 사용해주세요.")
     else:
-        hs_from_file = []
+        hs_from_file  = []
+        hierarchy_map = {}
         if uploaded_file:
-            if uploaded_file.name.endswith(".csv"):
-                df_input     = pd.read_csv(uploaded_file, dtype=str)
-                hs_from_file = df_input.iloc[:, 0].dropna().tolist()
-            else:
-                stringio     = uploaded_file.getvalue().decode("utf-8")
-                hs_from_file = [line.strip() for line in stringio.split("\n") if line.strip()]
+            hs_from_file, hierarchy_map, parse_info = parse_hs_file(uploaded_file)
+            st.session_state['hs_hierarchy'] = hierarchy_map
+            # 변환 결과 안내
+            orig_n = parse_info['original_count']
+            hs6_n  = parse_info['hs6_count']
+            if orig_n != hs6_n:
+                st.info(
+                    f"HS 코드 자동 변환: 원본 {orig_n:,}개 (업로드) "
+                    f"→ HS 6자리 unique {hs6_n:,}개 (API 호출 기준)"
+                )
+            if parse_info.get('detected_columns'):
+                st.caption(
+                    f"계층 컬럼 감지: {', '.join(parse_info['detected_columns'])} "
+                    f"— 다운로드 결과 및 다이어그램에 반영됩니다."
+                )
+        else:
+            st.session_state['hs_hierarchy'] = {}
 
         hs_from_combo     = [opt.split(" | ")[0].strip() for opt in selected_hs_combo]
         hs_codes          = hs_from_file + hs_from_combo
@@ -1790,37 +1933,54 @@ if st.button("데이터 수집 시작", type="primary"):
         target_years   = sorted(selected_years, reverse=True)
         reporters_list = ([r.strip() for r in reporter_code.split(",") if r.strip()]
                           if "," in reporter_code else [reporter_code])
-        total_tasks    = len(hs_codes) * len(target_years) * len(reporters_list)
+        # HS 코드를 batch_size씩 묶어 배치 리스트 생성
+        hs_batches  = [hs_codes[i:i + batch_size] for i in range(0, len(hs_codes), batch_size)]
+        total_tasks = len(hs_batches) * len(target_years) * len(reporters_list)
 
         st.markdown(
             f"<div style='background:#FFFFFF;border:1px solid #DCE3ED;border-left:4px solid #F28E2B;"
             f"border-radius:6px;padding:12px 16px;margin:12px 0;'>"
             f"<span style='color:#D4761E;font-weight:700;font-family:monospace;'>"
-            f"총 {total_tasks}회 API 요청 예정</span></div>",
+            f"총 {total_tasks}회 API 요청 예정"
+            f" (HS {len(hs_codes)}개 → {len(hs_batches)}개 배치, 배치 크기 {batch_size})</span></div>",
             unsafe_allow_html=True
         )
 
-        all_data     = []
-        progress_bar = st.progress(0)
-        status_text  = st.empty()
-        current_task = 0
+        all_data          = []
+        truncated_batches = []   # 500건 한도 도달 배치 추적
+        progress_bar      = st.progress(0)
+        status_text       = st.empty()
+        current_task      = 0
 
-        for code in hs_codes:
+        for batch in hs_batches:
             for year in target_years:
                 for rep in reporters_list:
                     current_task += 1
-                    status_text.text(f"Processing... HS:{code} | Year:{year} | Rep:{rep}")
-                    df_result = get_comtrade_data(api_key, code, year, rep, partner_code_val, final_flow_code)
+                    batch_label = f"{batch[0]}" + (f"외 {len(batch)-1}개" if len(batch) > 1 else "")
+                    status_text.text(f"Processing... HS:{batch_label} | Year:{year} | Rep:{rep}")
+                    df_result = get_comtrade_data(api_key, batch, year, rep, partner_code_val, final_flow_code)
                     if not df_result.empty:
                         all_data.append(df_result)
+                        # 응답 500건 한도 도달 감지 (데이터 절삭 가능성)
+                        if len(df_result) >= 500:
+                            truncated_batches.append(f"HS:{batch_label}|{year}|{rep}")
                     progress_bar.progress(current_task / total_tasks)
                     time.sleep(1.2)
 
         status_text.text("완료!")
 
+        # 500건 한도 경고 표시
+        if truncated_batches:
+            st.warning(
+                f"⚠️ 응답 500건 한도 도달 ({len(truncated_batches)}건): "
+                f"{', '.join(truncated_batches[:3])}{'...' if len(truncated_batches) > 3 else ''}\n\n"
+                f"일부 데이터가 누락됐을 수 있습니다. **배치 크기를 줄이거나** HS 코드 수를 나눠서 재수집하세요."
+            )
+
         if all_data:
             final_df              = pd.concat(all_data, ignore_index=True)
-            final_df_preprocessed = preprocess_dataframe(final_df, original_hs_codes)
+            hier_map              = st.session_state.get('hs_hierarchy', {})
+            final_df_preprocessed = preprocess_dataframe(final_df, original_hs_codes, hier_map)
             final_df, dedup_report = remove_duplicates_with_report(final_df_preprocessed)
 
             c_a, c_b, c_c = st.columns(3)
@@ -1902,9 +2062,33 @@ if "final_df" in st.session_state and not st.session_state["final_df"].empty:
     saved_top_n       = st.session_state.get("selected_top_n", 5)
     top_n = saved_top_n if is_topn_mode else (10 if is_all_individual else None)
 
+    # ── HS 집계 수준 선택 (계층 CSV 업로드 시 활성화) ──────────────
+    _hs_hierarchy   = st.session_state.get('hs_hierarchy', {})
+    _sample_val     = next(iter(_hs_hierarchy.values()), {}) if _hs_hierarchy else {}
+    _avail_levels   = [lv for lv in ['대분류', '중분류', '소분류'] if _sample_val.get(lv)]
+
+    if _avail_levels:
+        _level_options  = _avail_levels + ['6자리 코드 (기본)']
+        _selected_level = st.radio(
+            "HS 집계 수준 (다이어그램 중간 노드)",
+            _level_options,
+            horizontal=True,
+            key='hs_display_level',
+            help="계층 CSV 업로드 시 대분류/중분류/소분류 수준으로 품목을 묶어 다이어그램을 그릴 수 있습니다."
+        )
+        _hs_display_col = _selected_level if _selected_level != '6자리 코드 (기본)' else 'cmdCode'
+        st.caption(f"현재 집계 수준: **{_selected_level}**")
+    else:
+        _hs_display_col = 'cmdCode'
+
+    # 선택된 수준으로 cmdCode 컬럼 대체 (원본 final_df는 보존)
+    _df_for_diagram = st.session_state["final_df"].copy()
+    if _hs_display_col != 'cmdCode' and _hs_display_col in _df_for_diagram.columns:
+        _df_for_diagram['cmdCode'] = _df_for_diagram[_hs_display_col]
+
     try:
         fig = create_alluvial_diagram(
-            st.session_state["final_df"],
+            _df_for_diagram,
             font_size=diagram_font_size,
             reporter_color=reporter_color,
             hscode_color=hscode_color,
