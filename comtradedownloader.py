@@ -4,6 +4,7 @@ import requests
 import time
 import datetime
 import math
+import os
 from io import BytesIO
 from hs_code_data import HS2_CODES, HS4_CODES, HS6_CODES
 
@@ -1648,7 +1649,10 @@ st.markdown(
     "<h1 style='color:#1C2537;font-size:28px;font-weight:800;margin:0 0 4px 0;"
     "letter-spacing:-0.5px;'>Comtrade Downloader</h1>"
     "<p style='color:#5E6E82;font-size:14px;margin:0;'>UN Comtrade API 기반 국제무역 데이터 수집 도구</p>"
-    "<div style='text-align:right;margin-top:-34px;color:#8A9BB0;font-size:12px;'>Myeong suhwan</div>"
+    f"<div style='text-align:right;margin-top:-34px;color:#8A9BB0;font-size:12px;'>"
+    f"Myeong suhwan &nbsp;|&nbsp; "
+    f"최종 수정: {datetime.datetime.fromtimestamp(os.path.getmtime(__file__)).strftime('%Y-%m-%d %H:%M')}"
+    f"</div>"
     "</div>",
     unsafe_allow_html=True
 )
