@@ -37,5 +37,13 @@ snake_game_logic.py
 # 보고서 마크다운
 EU27_*.md
 
+# My HScode 사용자 데이터 (기기별 개인 설정)
+my_hscodes.json
+my_hscodes_TEST.json
+
+# 개인 HS 코드 파일
+hs_codes.txt
+hs_codes_2.txt
+
 # 기타
 *.txt.bak

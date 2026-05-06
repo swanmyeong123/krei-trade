@@ -7,6 +7,7 @@ import math
 import os
 from io import BytesIO
 from hs_code_data import HS2_CODES, HS4_CODES, HS6_CODES
+from hs_store import load_my_hscodes, save_my_hscodes, add_hs_set, delete_hs_set
 
 # --- 1. 국가 코드 정의 ---
 # EU 27개국 리스트 (브렉시트 이후)
@@ -565,6 +566,7 @@ def parse_hs_file(uploaded_file):
     hierarchy_map = {}   # {hs6_str: {레벨: 값, ...}}
     original_count = 0
 
+    uploaded_file.seek(0)  # 재파싱 시 파일 포인터 초기화
     if uploaded_file.name.lower().endswith(".csv"):
         df_input = pd.read_csv(uploaded_file, dtype=str).fillna("")
 
@@ -1844,11 +1846,165 @@ with col2:
 
 
 accent_divider()
+
+# ── My HScode 즐겨찾기 섹션 ─────────────────────
+# 스토어 초기화 (세션당 1회 로드)
+if "_my_hscodes_store" not in st.session_state:
+    st.session_state["_my_hscodes_store"] = load_my_hscodes()
+
+_store = st.session_state["_my_hscodes_store"]
+_sets  = _store.get("sets", [])
+
+st.markdown(
+    "<div style='display:flex;align-items:center;gap:8px;margin-bottom:10px;'>"
+    "<span style='font-size:15px;font-weight:700;color:#2C3E50;'>★ My HScode</span>"
+    "<span style='font-size:12px;color:#6B7A8D;'>— 자주 쓰는 HS 코드 세트를 저장하고 불러옵니다</span>"
+    "</div>",
+    unsafe_allow_html=True,
+)
+
+# 저장된 세트 버튼 목록
+if _sets:
+    _set_cols = st.columns(min(len(_sets), 5))
+    for _si, _s in enumerate(_sets):
+        with _set_cols[_si % 5]:
+            _is_active = st.session_state.get("my_hscode_active_set_id") == _s["id"]
+            _btn_label = f"{'✓ ' if _is_active else ''}{_s['name']} ({len(_s['codes'])}개)"
+            if st.button(_btn_label, key=f"myhscode_load_{_s['id']}"):
+                st.session_state["my_hscode_loaded_codes"]        = _s["codes"]
+                st.session_state["my_hscode_loaded_hierarchy"]    = _s["hierarchy"]
+                st.session_state["my_hscode_loaded_has_hierarchy"] = _s["has_hierarchy"]
+                st.session_state["my_hscode_active_set_id"]       = _s["id"]
+                # 파일 캐시 초기화 (My HScode가 우선)
+                for _k in ["_cached_file_name", "_cached_hs_codes", "_cached_hierarchy", "_cached_parse_info"]:
+                    st.session_state.pop(_k, None)
+                st.rerun()
+    # 현재 활성 세트 표시
+    _active_id = st.session_state.get("my_hscode_active_set_id")
+    if _active_id:
+        _active_s = next((_s for _s in _sets if _s["id"] == _active_id), None)
+        if _active_s:
+            st.markdown(
+                f"<span style='color:#2E7D32;font-size:12px;'>✅ 로드됨: "
+                f"<b>{_active_s['name']}</b> — HS 코드 {len(_active_s['codes'])}개</span>",
+                unsafe_allow_html=True,
+            )
+else:
+    st.caption("저장된 HS 코드 세트가 없습니다. 파일 업로드 후 아래에서 저장하세요.")
+
+# 현재 세트 저장 UI
+_sc1, _sc2 = st.columns([3, 1])
+with _sc1:
+    _save_name = st.text_input(
+        "세트 이름 입력",
+        placeholder="예) 곡물류, 과채류 …",
+        key="myhscode_save_name",
+        label_visibility="collapsed",
+    )
+with _sc2:
+    if st.button("현재 세트 저장", key="myhscode_save_btn"):
+        # 우선순위: 업로드 파일 캐시 → 콤보박스 → My HScode 로드
+        if "_cached_hs_codes" in st.session_state:
+            _codes_to_save = st.session_state["_cached_hs_codes"]
+            _hier_to_save  = st.session_state.get("_cached_hierarchy", {})
+            _has_h         = st.session_state.get("_cached_parse_info", {}).get("has_hierarchy", False)
+        elif st.session_state.get("hs_combo_select"):
+            _codes_to_save = [opt.split(" | ")[0].strip() for opt in st.session_state["hs_combo_select"]]
+            _hier_to_save  = {}
+            _has_h         = False
+        else:
+            _codes_to_save = st.session_state.get("my_hscode_loaded_codes", [])
+            _hier_to_save  = st.session_state.get("my_hscode_loaded_hierarchy", {})
+            _has_h         = st.session_state.get("my_hscode_loaded_has_hierarchy", False)
+
+        if not _save_name.strip():
+            st.warning("세트 이름을 입력해주세요.")
+        elif not _codes_to_save:
+            st.warning("저장할 HS 코드가 없습니다. 파일 업로드 또는 코드를 먼저 선택·로드해주세요.")
+        else:
+            _upd_store, _err = add_hs_set(_store, _save_name.strip(), _codes_to_save, _hier_to_save, _has_h)
+            if _err:
+                st.warning(_err)
+            else:
+                _save_err = save_my_hscodes(_upd_store)
+                if _save_err:
+                    st.error(_save_err)
+                else:
+                    st.session_state["_my_hscodes_store"] = _upd_store
+                    st.success(f"'{_save_name.strip()}' 세트가 저장되었습니다. ({len(_codes_to_save)}개 코드)")
+                    st.rerun()
+
+accent_divider()
 section_header("3", "연도 및 품목")
 
 col3, col4 = st.columns([2, 1])
 with col3:
     uploaded_file = st.file_uploader("HS 코드 파일 (CSV/TXT)", type=["csv", "txt"])
+
+    # 업로드된 파일 즉시 파싱 → session_state 캐싱 (My HScode 저장 + 데이터 수집 공유)
+    if uploaded_file is not None:
+        if st.session_state.get("_cached_file_name") != uploaded_file.name:
+            _c, _h, _i = parse_hs_file(uploaded_file)
+            st.session_state["_cached_file_name"]  = uploaded_file.name
+            st.session_state["_cached_hs_codes"]   = _c
+            st.session_state["_cached_hierarchy"]  = _h
+            st.session_state["_cached_parse_info"] = _i
+            # 파일 로드 시 My HScode 활성 상태 해제
+            st.session_state.pop("my_hscode_active_set_id", None)
+            st.session_state.pop("my_hscode_loaded_codes", None)
+    else:
+        for _k in ["_cached_file_name", "_cached_hs_codes", "_cached_hierarchy", "_cached_parse_info"]:
+            st.session_state.pop(_k, None)
+
+    # 업로드 양식 예시 expander
+    with st.expander("📎 업로드 양식 예시 보기"):
+        st.markdown("#### CSV 형식")
+        st.markdown(
+            "HS 코드와 계층 정보를 함께 저장하면 **다이어그램 중간 노드를 대분류/중분류로 집계**할 수 있습니다.",
+        )
+        st.dataframe(
+            pd.DataFrame({
+                "대분류": ["곡물", "곡물", "곡물", ""],
+                "중분류": ["밀",   "밀",   "보리", ""],
+                "소분류": ["듀럼밀", "기타밀", "", ""],
+                "코드":   ["100110", "100190", "100300", "100590"],
+                "품목명": ["Durum wheat", "Other wheat", "Barley", "Other maize (corn)"],
+            }),
+            hide_index=True,
+            use_container_width=True,
+        )
+        st.caption("* 대분류·중분류·소분류·품목명 컬럼은 선택 사항입니다. 코드 컬럼만 있어도 동작합니다.")
+        st.caption("* 코드는 HS2~HS10 모두 허용 — 7자리 이상은 앞 6자리만 사용합니다.")
+
+        _csv_example = (
+            "대분류,중분류,소분류,코드,품목명\n"
+            "곡물,밀,듀럼밀,100110,Durum wheat\n"
+            "곡물,밀,기타밀,100190,Other wheat and meslin\n"
+            "곡물,보리,,100300,Barley\n"
+            "곡물,옥수수,,100590,Other maize (corn)\n"
+        )
+        st.download_button(
+            "CSV 예시 파일 다운로드",
+            data=_csv_example.encode("utf-8-sig"),
+            file_name="hs_example.csv",
+            mime="text/csv",
+            key="dl_csv_example",
+        )
+
+        st.markdown("---")
+        st.markdown("#### TXT 형식")
+        st.markdown("HS 코드를 한 줄에 하나씩 입력합니다. 계층 정보 없이 코드만 필요할 때 사용하세요.")
+        st.code("100110\n100190\n100300\n100590", language="text")
+        st.caption("* 앞뒤 공백·하이픈 자동 제거 | 빈 줄·숫자 아닌 행 자동 무시")
+
+        _txt_example = "100110\n100190\n100300\n100590\n"
+        st.download_button(
+            "TXT 예시 파일 다운로드",
+            data=_txt_example.encode("utf-8"),
+            file_name="hs_example.txt",
+            mime="text/plain",
+            key="dl_txt_example",
+        )
 
     with st.expander("또는 HS 코드 직접 선택 (콤보박스)"):
         hs_digit = st.radio(
@@ -1891,9 +2047,10 @@ download_format = st.radio(
 # ── 수집 버튼 ─────────────────────────────────
 st.markdown("<div style='margin:24px 0 8px;'>", unsafe_allow_html=True)
 if st.button("데이터 수집 시작", type="primary"):
-    has_hs_input = (uploaded_file is not None) or (len(selected_hs_combo) > 0)
+    _my_loaded_codes = st.session_state.get("my_hscode_loaded_codes", [])
+    has_hs_input = (uploaded_file is not None) or (len(selected_hs_combo) > 0) or bool(_my_loaded_codes)
     if not api_key or not has_hs_input or not final_flow_code:
-        st.warning("설정 정보를 모두 입력해주세요. (HS 코드: 파일 업로드 또는 직접 선택 필요)")
+        st.warning("설정 정보를 모두 입력해주세요. (HS 코드: 파일 업로드, 직접 선택, 또는 My HScode 로드 필요)")
     elif not reporter_code:
         st.error("Reporter 국가를 최소 1개 이상 선택해주세요.")
     elif not partner_code_val:
@@ -1902,11 +2059,17 @@ if st.button("데이터 수집 시작", type="primary"):
         hs_from_file  = []
         hierarchy_map = {}
         if uploaded_file:
-            hs_from_file, hierarchy_map, parse_info = parse_hs_file(uploaded_file)
+            # 즉시 파싱 캐시 사용 (이미 파싱됨)
+            parse_info    = st.session_state.get("_cached_parse_info", {})
+            hs_from_file  = st.session_state.get("_cached_hs_codes", [])
+            hierarchy_map = st.session_state.get("_cached_hierarchy", {})
+            if not hs_from_file:
+                # 캐시 미스 시 재파싱 (비정상 상황 대비)
+                hs_from_file, hierarchy_map, parse_info = parse_hs_file(uploaded_file)
             st.session_state['hs_hierarchy'] = hierarchy_map
             # 변환 결과 안내
-            orig_n = parse_info['original_count']
-            hs6_n  = parse_info['hs6_count']
+            orig_n = parse_info.get('original_count', len(hs_from_file))
+            hs6_n  = parse_info.get('hs6_count', len(hs_from_file))
             if orig_n != hs6_n:
                 st.info(
                     f"HS 코드 자동 변환: 원본 {orig_n:,}개 (업로드) "
@@ -1917,6 +2080,13 @@ if st.button("데이터 수집 시작", type="primary"):
                     f"계층 컬럼 감지: {', '.join(parse_info['detected_columns'])} "
                     f"— 다운로드 결과 및 다이어그램에 반영됩니다."
                 )
+        elif _my_loaded_codes and not selected_hs_combo:
+            # My HScode 로드된 코드 사용 (파일 업로드 없을 때)
+            hs_from_file  = _my_loaded_codes
+            hierarchy_map = st.session_state.get("my_hscode_loaded_hierarchy", {})
+            st.session_state['hs_hierarchy'] = hierarchy_map
+            if hierarchy_map:
+                st.caption("My HScode 세트의 계층 정보가 다이어그램에 반영됩니다.")
         else:
             st.session_state['hs_hierarchy'] = {}
 
