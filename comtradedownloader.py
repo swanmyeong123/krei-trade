@@ -1467,160 +1467,183 @@ st.set_page_config(
     layout="wide"
 )
 
-# ── Tableau/Metabase Light CSS ─────────────────
+# ── Cinema Threshold: Netflix Dark CSS ─────────────────
+# insane-design: netflix (2026-05-15)
 st.markdown("""
 <style>
-/* ─── 전체 배경: 연한 블루-그레이 ─── */
-.stApp { background-color: #F0F4F8; }
-.main .block-container { padding-top: 1.2rem; padding-bottom: 2rem; }
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
 
-/* ─── 기본 텍스트: 다크 슬레이트 (배경 대비 14:1 이상) ─── */
-body, p, label, span, div, h1, h2, h3 { color: #1C2537; }
+/* ─── Black Stage ─── */
+.stApp { background-color: #000000; }
+.main .block-container {
+    padding-top: 1.2rem;
+    padding-bottom: 2rem;
+    animation: fadeInUp 0.5s ease both;
+}
 
-/* ─── 사이드바: 라이트 실버 (메인과 통일) ─── */
+/* ─── White on Black ─── */
+body, p, label, span, div, h1, h2, h3 { color: #FFFFFF; }
+.stMarkdown, .stMarkdown p { color: rgba(255,255,255,0.87); }
+
+/* ─── 사이드바: Dark Slab ─── */
 section[data-testid="stSidebar"] {
-    background-color: #EEF2F7 !important;
-    border-right: 1px solid #DCE3ED !important;
+    background-color: #161616 !important;
+    border-right: 1px solid rgba(255,255,255,0.08) !important;
 }
 section[data-testid="stSidebar"] > div:first-child {
-    background-color: #EEF2F7 !important;
+    background-color: #161616 !important;
 }
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] span,
 section[data-testid="stSidebar"] .stMarkdown {
-    color: #1C2537 !important;
+    color: rgba(255,255,255,0.87) !important;
 }
 section[data-testid="stSidebar"] hr {
-    border-color: #DCE3ED !important;
+    border-color: rgba(255,255,255,0.12) !important;
 }
-/* 사이드바 위젯 */
 section[data-testid="stSidebar"] .stSelectbox [data-baseweb="select"],
 section[data-testid="stSidebar"] .stTextInput input {
-    background-color: #FFFFFF !important;
-    border-color: #C8D3DF !important;
-    color: #1C2537 !important;
+    background-color: rgba(22,22,22,0.9) !important;
+    border-color: rgba(128,128,128,0.5) !important;
+    color: #FFFFFF !important;
 }
 
-/* ─── 메인 위젯 ─── */
+/* ─── 메인 위젯: Translucent Dark ─── */
 .stSelectbox [data-baseweb="select"],
 .stMultiSelect [data-baseweb="select"],
 .stTextInput input,
 .stFileUploader {
-    background-color: #FFFFFF !important;
-    border-color: #C8D3DF !important;
-    color: #1C2537 !important;
-}
-/* 드롭다운 리스트 */
-[data-baseweb="popover"], [data-baseweb="menu"] {
-    background-color: #FFFFFF !important;
-    border-color: #C8D3DF !important;
-    color: #1C2537 !important;
-}
-[data-baseweb="menu"] li { color: #1C2537 !important; }
-/* selectbox 선택 값 */
-[data-baseweb="select"] span { color: #1C2537 !important; }
-/* multiselect 태그 */
-[data-baseweb="tag"] { background-color: #E4EBF5 !important; }
-[data-baseweb="tag"] span { color: #1C2537 !important; }
-
-/* ─── Primary 버튼: Tableau 오렌지 ─── */
-.stButton > button[kind="primary"] {
-    background-color: #F28E2B !important;
-    border-color: #F28E2B !important;
+    background-color: rgba(22,22,22,0.7) !important;
+    border-color: rgba(128,128,128,0.7) !important;
     color: #FFFFFF !important;
-    border-radius: 6px !important;
-    font-weight: 700 !important;
+}
+[data-baseweb="popover"], [data-baseweb="menu"] {
+    background-color: rgb(22,22,22) !important;
+    border-color: rgba(128,128,128,0.4) !important;
+    color: #FFFFFF !important;
+}
+[data-baseweb="menu"] li { color: #FFFFFF !important; }
+[data-baseweb="menu"] li:hover { background-color: rgb(45,45,45) !important; }
+[data-baseweb="select"] span { color: #FFFFFF !important; }
+[data-baseweb="tag"] {
+    background-color: rgba(229,9,20,0.18) !important;
+    border: 1px solid rgba(229,9,20,0.4) !important;
+}
+[data-baseweb="tag"] span { color: #FFFFFF !important; }
+
+/* ─── Primary 버튼: Red Command ─── */
+.stButton > button[kind="primary"] {
+    background-color: #E50914 !important;
+    border-color: #E50914 !important;
+    color: #FFFFFF !important;
+    border-radius: 0.25rem !important;
+    font-weight: 500 !important;
     font-size: 15px !important;
     padding: 10px 24px !important;
     width: 100% !important;
-    letter-spacing: 0.3px !important;
-    transition: background-color 0.18s ease, box-shadow 0.18s ease !important;
+    letter-spacing: 0.2px !important;
+    transition: background-color 250ms cubic-bezier(0.32,0.94,0.6,1) !important;
 }
 .stButton > button[kind="primary"]:hover {
-    background-color: #D4761E !important;
-    border-color: #D4761E !important;
-    box-shadow: 0 2px 8px rgba(242,142,43,0.30) !important;
+    background-color: #CC0008 !important;
+    border-color: #CC0008 !important;
 }
 
-/* ─── 다운로드 버튼 ─── */
+/* ─── Secondary 버튼: Translucent Gray ─── */
+.stButton > button:not([kind="primary"]) {
+    background-color: rgba(128,128,128,0.2) !important;
+    border-color: rgba(128,128,128,0.4) !important;
+    color: #FFFFFF !important;
+    border-radius: 0.25rem !important;
+    transition: background-color 250ms cubic-bezier(0.32,0.94,0.6,1) !important;
+}
+.stButton > button:not([kind="primary"]):hover {
+    background-color: rgba(128,128,128,0.35) !important;
+}
+
+/* ─── 다운로드 버튼: Red Outline ─── */
 .stDownloadButton > button {
     background-color: transparent !important;
-    border: 2px solid #F28E2B !important;
-    color: #F28E2B !important;
-    border-radius: 6px !important;
-    font-weight: 600 !important;
-    transition: all 0.18s ease !important;
+    border: 1.5px solid #E50914 !important;
+    color: #E50914 !important;
+    border-radius: 0.25rem !important;
+    font-weight: 500 !important;
+    transition: all 250ms cubic-bezier(0.32,0.94,0.6,1) !important;
 }
 .stDownloadButton > button:hover {
-    background-color: #F28E2B !important;
+    background-color: #E50914 !important;
     color: #FFFFFF !important;
 }
 
-/* ─── 진행바: Tableau 오렌지 ─── */
+/* ─── 진행바: Netflix Red ─── */
 div[data-testid="stProgress"] > div > div > div {
-    background-color: #F28E2B !important;
+    background-color: #E50914 !important;
 }
 div[data-testid="stProgress"] > div > div {
-    background-color: #DCE3ED !important;
+    background-color: rgb(35,35,35) !important;
 }
 
 /* ─── 데이터프레임 ─── */
 .stDataFrame {
-    border-radius: 8px !important;
+    border-radius: 0 !important;
     overflow: hidden;
-    border: 1px solid #DCE3ED !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid rgba(255,255,255,0.12) !important;
 }
 
-/* ─── Metric 카드 ─── */
+/* ─── Metric 카드: Dark Slab ─── */
 div[data-testid="metric-container"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #DCE3ED !important;
-    border-top: 3px solid #F28E2B !important;
-    border-radius: 8px;
+    background-color: rgb(45,45,45) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    border-top: 2px solid #E50914 !important;
+    border-radius: 0.25rem;
     padding: 16px !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
 }
 div[data-testid="metric-container"] label {
-    color: #5E6E82 !important;
+    color: rgba(255,255,255,0.6) !important;
     font-size: 13px !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
 }
 div[data-testid="metric-container"] [data-testid="metric-value"] {
-    color: #1C2537 !important;
+    color: #FFFFFF !important;
     font-size: 24px !important;
     font-weight: 700 !important;
 }
 
-/* ─── Expander ─── */
+/* ─── Expander: Dark Slab ─── */
 details {
-    background-color: #FFFFFF !important;
-    border: 1px solid #DCE3ED !important;
-    border-radius: 8px !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    background-color: rgb(45,45,45) !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+    border-radius: 0 !important;
 }
 details > summary {
     font-weight: 600 !important;
-    color: #1C2537 !important;
+    color: #FFFFFF !important;
     padding: 10px 14px !important;
 }
+details > summary:hover { background-color: rgb(65,65,65) !important; }
 
 /* ─── 알림 메시지 ─── */
-div[data-testid="stAlert"] { border-radius: 8px !important; }
+div[data-testid="stAlert"] { border-radius: 0.25rem !important; }
 
-/* ─── radio / checkbox 라벨 ─── */
-.stRadio label, .stCheckbox label { color: #1C2537 !important; }
+/* ─── radio / checkbox ─── */
+.stRadio label, .stCheckbox label { color: rgba(255,255,255,0.87) !important; }
 
 /* ─── caption ─── */
-.stCaptionContainer { color: #5E6E82 !important; }
+.stCaptionContainer { color: rgba(255,255,255,0.5) !important; }
 
 /* ─── 파일 업로더 ─── */
 [data-testid="stFileUploader"] {
-    background-color: #FFFFFF !important;
-    border: 1px dashed #C8D3DF !important;
-    border-radius: 8px !important;
+    background-color: rgba(22,22,22,0.7) !important;
+    border: 1px dashed rgba(128,128,128,0.5) !important;
+    border-radius: 0.25rem !important;
 }
+
+/* ─── Slider ─── */
+[data-baseweb="slider"] [role="slider"] { background-color: #E50914 !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1628,30 +1651,36 @@ div[data-testid="stAlert"] { border-radius: 8px !important; }
 def section_header(num, title):
     st.markdown(
         f"<div style='display:flex;align-items:center;margin-bottom:10px;padding-bottom:8px;"
-        f"border-bottom:2px solid #DCE3ED;'>"
+        f"border-bottom:2px solid #E50914;animation:fadeInUp 0.4s ease both;'>"
         f"<span style='display:inline-flex;align-items:center;justify-content:center;"
-        f"width:26px;height:26px;background:#2C3E50;color:#FFFFFF;border-radius:4px;"
+        f"width:26px;height:26px;background:#E50914;color:#FFFFFF;border-radius:0.25rem;"
         f"font-weight:700;font-size:13px;margin-right:10px;flex-shrink:0;'>{num}</span>"
-        f"<span style='font-size:17px;font-weight:700;color:#1C2537;'>{title}</span></div>",
+        f"<span style='font-size:17px;font-weight:700;color:#FFFFFF;letter-spacing:-0.3px;'>{title}</span></div>",
         unsafe_allow_html=True
     )
 
 
 def accent_divider():
     st.markdown(
-        "<div style='height:2px;background:linear-gradient(to right,#F28E2B,#509EE3,transparent);"
-        "border-radius:2px;margin:20px 0;'></div>",
+        "<div style='height:2px;background:linear-gradient(to right,#461518,#210E17,#192247,transparent);"
+        "margin:20px 0;'></div>",
         unsafe_allow_html=True
     )
 
 
 # ── 타이틀 ───────────────────────────────────
 st.markdown(
-    "<div style='padding:10px 0 4px 0;'>"
-    "<h1 style='color:#1C2537;font-size:28px;font-weight:800;margin:0 0 4px 0;"
-    "letter-spacing:-0.5px;'>Comtrade Downloader</h1>"
-    "<p style='color:#5E6E82;font-size:14px;margin:0;'>UN Comtrade API 기반 국제무역 데이터 수집 도구</p>"
-    f"<div style='text-align:right;margin-top:-34px;color:#8A9BB0;font-size:12px;'>"
+    "<div style='position:relative;overflow:hidden;padding:28px 0 20px 0;margin-bottom:8px;"
+    "background:radial-gradient(ellipse 80% 70% at 50% 0%,rgba(70,21,24,0.65) 0%,transparent 70%),"
+    "radial-gradient(ellipse 40% 60% at 0% 50%,rgba(33,14,23,0.45) 0%,transparent 60%),"
+    "radial-gradient(ellipse 40% 60% at 100% 50%,rgba(25,34,71,0.45) 0%,transparent 60%);'>"
+    "<div style='animation:fadeInUp 0.5s ease both;'>"
+    "<h1 style='color:#FFFFFF;font-size:30px;font-weight:900;margin:0 0 4px 0;"
+    "letter-spacing:-0.6px;line-height:1;'>Comtrade Downloader</h1>"
+    "<p style='color:rgba(255,255,255,0.6);font-size:14px;margin:0;line-height:1.5;'>"
+    "UN Comtrade API 기반 국제무역 데이터 수집 도구</p>"
+    "</div>"
+    f"<div style='text-align:right;margin-top:-34px;color:rgba(255,255,255,0.35);font-size:12px;'>"
     f"Myeong suhwan &nbsp;|&nbsp; "
     f"최종 수정: {datetime.datetime.fromtimestamp(os.path.getmtime(__file__)).strftime('%Y-%m-%d %H:%M')}"
     f"</div>"
@@ -1661,22 +1690,22 @@ st.markdown(
 accent_divider()
 
 st.markdown(
-    "<p style='color:#5E6E82;font-size:14px;margin-bottom:20px;'>보고 국가와 상대국을 직접 선택하거나, "
-    "<strong style='color:#F28E2B;'>EU 역외 교역</strong>을 자동 계산할 수 있습니다.</p>",
+    "<p style='color:rgba(255,255,255,0.5);font-size:14px;margin-bottom:20px;'>보고 국가와 상대국을 직접 선택하거나, "
+    "<strong style='color:#E50914;'>EU 역외 교역</strong>을 자동 계산할 수 있습니다.</p>",
     unsafe_allow_html=True
 )
 
 # ── 사이드바 ──────────────────────────────────
 with st.sidebar:
     st.markdown(
-        "<div style='color:#2C3E50;font-size:17px;font-weight:700;margin-bottom:8px;'>API 설정</div>",
+        "<div style='color:#FFFFFF;font-size:17px;font-weight:700;margin-bottom:8px;'>API 설정</div>",
         unsafe_allow_html=True
     )
     api_key = st.text_input("Subscription Key", type="password")
 
-    st.markdown("<hr style='border-color:#DCE3ED;margin:14px 0;'>", unsafe_allow_html=True)
+    st.markdown("<hr style='border-color:rgba(255,255,255,0.12);margin:14px 0;'>", unsafe_allow_html=True)
     st.markdown(
-        "<div style='color:#2C3E50;font-size:14px;font-weight:700;margin-bottom:4px;'>HS 코드 배치 크기</div>",
+        "<div style='color:#FFFFFF;font-size:14px;font-weight:700;margin-bottom:4px;'>HS 코드 배치 크기</div>",
         unsafe_allow_html=True
     )
     batch_size = st.slider(
@@ -1686,9 +1715,9 @@ with st.sidebar:
              "HS 6자리: 1~5 권장 / HS 2~4자리: 5~20 권장"
     )
 
-    st.markdown("<hr style='border-color:#DCE3ED;margin:14px 0;'>", unsafe_allow_html=True)
+    st.markdown("<hr style='border-color:rgba(255,255,255,0.12);margin:14px 0;'>", unsafe_allow_html=True)
     st.markdown(
-        "<div style='color:#2C3E50;font-size:14px;font-weight:700;margin-bottom:8px;'>교역 구분 (Flow)</div>",
+        "<div style='color:#FFFFFF;font-size:14px;font-weight:700;margin-bottom:8px;'>교역 구분 (Flow)</div>",
         unsafe_allow_html=True
     )
     flow_options = st.multiselect(
@@ -1701,9 +1730,9 @@ with st.sidebar:
     if "수출 (Export)" in flow_options: flow_codes.append("X")
     final_flow_code = ",".join(flow_codes)
 
-    st.markdown("<hr style='border-color:#DCE3ED;margin:14px 0;'>", unsafe_allow_html=True)
+    st.markdown("<hr style='border-color:rgba(255,255,255,0.12);margin:14px 0;'>", unsafe_allow_html=True)
     st.markdown(
-        "<div style='color:#2C3E50;font-size:14px;font-weight:700;margin-bottom:8px;'>다이어그램 설정</div>",
+        "<div style='color:#FFFFFF;font-size:14px;font-weight:700;margin-bottom:8px;'>다이어그램 설정</div>",
         unsafe_allow_html=True
     )
 
@@ -1733,7 +1762,7 @@ with st.sidebar:
         with col_c3:
             partner_color  = st.color_picker("Partner",  value=theme_colors["partner"])
 
-        reporter_font_color = st.color_picker("폰트 색상 (레이블)", value="#1C2537")
+        reporter_font_color = st.color_picker("폰트 색상 (레이블)", value="#FFFFFF")
         hscode_font_color   = reporter_font_color
         partner_font_color  = reporter_font_color
 
@@ -1759,7 +1788,7 @@ all_countries = get_all_countries_list()
 
 with col1:
     section_header("1", "보고 국가 (Reporter)")
-    st.markdown("<p style='font-size:13px;font-weight:600;color:#5E6E82;margin-bottom:6px;'>빠른 선택 옵션</p>",
+    st.markdown("<p style='font-size:13px;font-weight:600;color:rgba(255,255,255,0.5);margin-bottom:6px;'>빠른 선택 옵션</p>",
                 unsafe_allow_html=True)
     reporter_quick_select = st.selectbox(
         "그룹 선택 (선택사항)",
@@ -1772,8 +1801,8 @@ with col1:
         display_code  = (reporter_code[:30] + "...") if len(reporter_code) > 30 else reporter_code
         st.caption(f"Code: {display_code}")
     else:
-        st.markdown("<hr style='margin:10px 0;border-color:#DCE3ED;'>", unsafe_allow_html=True)
-        st.markdown("<p style='font-size:13px;font-weight:600;color:#5E6E82;margin-bottom:6px;'>개별 국가 선택 (검색 가능)</p>",
+        st.markdown("<hr style='margin:10px 0;border-color:rgba(255,255,255,0.12);opacity:0.5;'>", unsafe_allow_html=True)
+        st.markdown("<p style='font-size:13px;font-weight:600;color:rgba(255,255,255,0.5);margin-bottom:6px;'>개별 국가 선택 (검색 가능)</p>",
                     unsafe_allow_html=True)
         selected_reporters = st.multiselect(
             "국가를 선택하세요",
@@ -1786,8 +1815,8 @@ with col1:
         reporter_code = ",".join(selected_reporter_codes) if selected_reporter_codes else ""
         if selected_reporter_codes:
             st.markdown(
-                f"<div style='background:#EBF7F2;border-left:3px solid #59A14F;padding:8px 12px;"
-                f"border-radius:0 6px 6px 0;font-size:13px;color:#2E7D32;font-weight:600;'>"
+                f"<div style='background:rgba(89,161,79,0.12);border-left:3px solid #59A14F;padding:8px 12px;"
+                f"border-radius:0 0.25rem 0.25rem 0;font-size:13px;color:#A5D6A7;font-weight:600;'>"
                 f"{len(selected_reporter_codes)}개 국가 선택됨</div>",
                 unsafe_allow_html=True
             )
@@ -1796,7 +1825,7 @@ selected_top_n = 5  # 기본값 (🔝 미선택 시 무시)
 
 with col2:
     section_header("2", "상대국 (Partner)")
-    st.markdown("<p style='font-size:13px;font-weight:600;color:#5E6E82;margin-bottom:6px;'>빠른 선택 옵션</p>",
+    st.markdown("<p style='font-size:13px;font-weight:600;color:rgba(255,255,255,0.5);margin-bottom:6px;'>빠른 선택 옵션</p>",
                 unsafe_allow_html=True)
     quick_select = st.selectbox(
         "그룹 선택 (선택사항)",
@@ -1814,8 +1843,8 @@ with col2:
                 help="물량(kg) 기준 상위 N개국을 표시하고, 나머지는 '기타'로 합산합니다."
             )
             st.markdown(
-                f"<div style='background:#FFF8EF;border-left:3px solid #F28E2B;padding:8px 12px;"
-                f"border-radius:0 6px 6px 0;font-size:13px;color:#D4761E;'>"
+                f"<div style='background:rgba(229,9,20,0.1);border-left:3px solid #E50914;padding:8px 12px;"
+                f"border-radius:0 0.25rem 0.25rem 0;font-size:13px;color:rgba(255,255,255,0.8);'>"
                 f"물량 기준 상위 <b>{int(selected_top_n)}개국</b> 표시, 나머지 기타 통합</div>",
                 unsafe_allow_html=True
             )
@@ -1824,8 +1853,8 @@ with col2:
             display_code = (partner_code_val[:30] + "...") if len(partner_code_val) > 30 else partner_code_val
             st.caption(f"Code: {display_code}")
     else:
-        st.markdown("<hr style='margin:10px 0;border-color:#DCE3ED;'>", unsafe_allow_html=True)
-        st.markdown("<p style='font-size:13px;font-weight:600;color:#5E6E82;margin-bottom:6px;'>개별 국가 선택 (검색 가능)</p>",
+        st.markdown("<hr style='margin:10px 0;border-color:rgba(255,255,255,0.12);opacity:0.5;'>", unsafe_allow_html=True)
+        st.markdown("<p style='font-size:13px;font-weight:600;color:rgba(255,255,255,0.5);margin-bottom:6px;'>개별 국가 선택 (검색 가능)</p>",
                     unsafe_allow_html=True)
         selected_partners = st.multiselect(
             "국가를 선택하세요",
@@ -1838,8 +1867,8 @@ with col2:
         partner_code_val = ",".join(selected_partner_codes) if selected_partner_codes else ""
         if selected_partner_codes:
             st.markdown(
-                f"<div style='background:#EBF7F2;border-left:3px solid #59A14F;padding:8px 12px;"
-                f"border-radius:0 6px 6px 0;font-size:13px;color:#2E7D32;font-weight:600;'>"
+                f"<div style='background:rgba(89,161,79,0.12);border-left:3px solid #59A14F;padding:8px 12px;"
+                f"border-radius:0 0.25rem 0.25rem 0;font-size:13px;color:#A5D6A7;font-weight:600;'>"
                 f"{len(selected_partner_codes)}개 국가 선택됨</div>",
                 unsafe_allow_html=True
             )
@@ -1857,8 +1886,8 @@ _sets  = _store.get("sets", [])
 
 st.markdown(
     "<div style='display:flex;align-items:center;gap:8px;margin-bottom:10px;'>"
-    "<span style='font-size:15px;font-weight:700;color:#2C3E50;'>★ My HScode</span>"
-    "<span style='font-size:12px;color:#6B7A8D;'>— 자주 쓰는 HS 코드 세트를 저장하고 불러옵니다</span>"
+    "<span style='font-size:15px;font-weight:700;color:#FFFFFF;'>★ My HScode</span>"
+    "<span style='font-size:12px;color:rgba(255,255,255,0.45);'>— 자주 쓰는 HS 코드 세트를 저장하고 불러옵니다</span>"
     "</div>",
     unsafe_allow_html=True,
 )
@@ -1885,7 +1914,7 @@ if _sets:
         _active_s = next((_s for _s in _sets if _s["id"] == _active_id), None)
         if _active_s:
             st.markdown(
-                f"<span style='color:#2E7D32;font-size:12px;'>✅ 로드됨: "
+                f"<span style='color:#A5D6A7;font-size:12px;'>✅ 로드됨: "
                 f"<b>{_active_s['name']}</b> — HS 코드 {len(_active_s['codes'])}개</span>",
                 unsafe_allow_html=True,
             )
@@ -2112,9 +2141,10 @@ if st.button("데이터 수집 시작", type="primary"):
         total_tasks = len(hs_batches) * len(target_years) * len(reporters_list)
 
         st.markdown(
-            f"<div style='background:#FFFFFF;border:1px solid #DCE3ED;border-left:4px solid #F28E2B;"
-            f"border-radius:6px;padding:12px 16px;margin:12px 0;'>"
-            f"<span style='color:#D4761E;font-weight:700;font-family:monospace;'>"
+            f"<div style='background:rgba(229,9,20,0.08);border:1px solid rgba(229,9,20,0.3);"
+            f"border-left:3px solid #E50914;"
+            f"border-radius:0.25rem;padding:12px 16px;margin:12px 0;'>"
+            f"<span style='color:rgba(255,255,255,0.87);font-weight:500;font-family:monospace;'>"
             f"총 {total_tasks}회 API 요청 예정"
             f" (HS {len(hs_codes)}개 → {len(hs_batches)}개 배치, 배치 크기 {batch_size})</span></div>",
             unsafe_allow_html=True
@@ -2213,8 +2243,8 @@ if st.button("데이터 수집 시작", type="primary"):
                 st.session_state["selected_top_n"] = int(selected_top_n)
         else:
             st.markdown(
-                "<div style='background:#FFF8EF;border-left:3px solid #F28E2B;padding:12px 16px;"
-                "border-radius:0 8px 8px 0;color:#D4761E;'>데이터가 없습니다. 조건을 확인해주세요.</div>",
+                "<div style='background:rgba(229,9,20,0.1);border-left:3px solid #E50914;padding:12px 16px;"
+                "border-radius:0 0.25rem 0.25rem 0;color:rgba(255,255,255,0.8);'>데이터가 없습니다. 조건을 확인해주세요.</div>",
                 unsafe_allow_html=True
             )
 st.markdown("</div>", unsafe_allow_html=True)
